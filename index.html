@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>北斎を探せ 六枚揃</title>
+<meta name="claude:search" content="葛飾北斎の絵の人物の群衆から、杖をついた北斎を見つける絵探しゲーム六作をまとめた目録。四つの場面、金雲の屏風、錦絵、芝居町の顔見世、葛飾湯の初湯、相撲の興行を、並んだ六枚の絵から選んで遊ぶ。色つきと墨だけを切り替えられる。Find Hokusai, a collection of six seek-and-find woodblock-style pictures.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Antique&family=Zen+Old+Mincho:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--shu:#b73a26;--sumi:#211c18;--usu:#5d5348;--kami:#f0e7d3;--dai:"Zen Antique","Yu Mincho","Hiragino Mincho ProN",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--sumi);color:var(--sumi);font:500 16px/1.7 "Zen Old Mincho","Yu Mincho","Hiragino Mincho ProN",serif;font-feature-settings:"palt";overflow:hidden}
+h1,h2{font-family:var(--dai);font-weight:400;margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible,.iro input:focus-visible+span{outline:3px solid var(--shu);outline-offset:-3px}
+[hidden]{display:none!important}
+
+/* 六枚続の絵と、題の札。題の一字 T から大きさと間をとる（各作の表紙と同じ段） */
+#top{--T:min(13.6vh,8vw);--b:calc(var(--T)*.382);--c:calc(var(--T)*.236);--d:max(15px,calc(var(--T)*.15));display:flex;flex-direction:row-reverse;height:100%}
+#e{flex:1;display:flex;flex-direction:row-reverse;gap:3px}
+#e button{flex:1 1 0;position:relative;overflow:hidden;transition:flex-grow .45s cubic-bezier(.3,.7,.2,1)}
+#e img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#e button:hover,#e button:focus-visible{flex-grow:1.55}
+/* 題簽 */
+#e span{position:absolute;right:12px;top:14px;display:block;writing-mode:vertical-rl;text-align:left;padding:14px 8px 16px;background:var(--kami) url(img/washi.jpg);box-shadow:0 1px 2px #21150a66,0 5px 12px #21150a4d;white-space:nowrap;letter-spacing:.06em}
+#e b{display:block;font:400 max(20px,calc(var(--T)*.236))/1.2 var(--dai)}
+#e small{display:block;font-size:14px;line-height:1.5;color:var(--usu);margin-right:3px}
+#e button:hover b{color:var(--shu)}
+.sumi #e img{filter:grayscale(1) sepia(.22) contrast(.95) brightness(1.06)}
+
+#dai{position:relative;flex:none;background:var(--kami) url(img/washi.jpg);display:grid;grid-template-columns:auto var(--T);align-content:center;column-gap:var(--c);row-gap:var(--c);padding:var(--b) calc(var(--b)*1.2)}
+h1{grid-area:1/2;writing-mode:vertical-rl;font-size:var(--T);line-height:1;letter-spacing:.066em;white-space:nowrap}
+h1 i{font-style:normal;font-size:.8em;letter-spacing:.075em}
+#dai p{grid-area:1/1;writing-mode:vertical-rl;margin:0;padding-top:calc(var(--T)*.09);font-size:var(--d);line-height:1.95;letter-spacing:.08em;white-space:nowrap}
+#dai p b{font:400 1.7em/1.5 var(--dai);margin-left:.4em}
+.iro{grid-area:2/1/auto/-1;justify-self:center;display:flex}
+.iro label{cursor:pointer}.iro input{position:absolute;opacity:0}
+.iro span{display:grid;place-items:center;min-height:44px;padding:0 13px;font-weight:700;color:var(--usu);position:relative}
+.iro span::after{content:"";position:absolute;left:13px;right:13px;bottom:7px;height:2px;background:var(--shu);transform:scaleX(0)}
+.iro input:checked+span{color:var(--sumi)}.iro input:checked+span::after{transform:none}
+#dai small{grid-area:3/1/auto/-1;justify-self:center;font-size:14px;line-height:1.7;color:var(--usu)}
+
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--kami)}
+
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ body{overflow:hidden auto;scrollbar-width:none}
+ #top{--T:min(16vw,92px);display:block;height:auto}
+ #dai{grid-template-columns:auto 1fr;align-items:end;padding:22px 18px 10px;row-gap:4px}
+ h1{grid-area:1/1/auto/-1;writing-mode:horizontal-tb}
+ #dai p{grid-area:2/1/auto/-1;writing-mode:horizontal-tb;padding:0;line-height:1.7;white-space:normal}#dai p b{display:block;margin:0}
+ .iro{grid-area:3/1/auto/-1;justify-self:start;margin-left:-13px}
+ #dai small{grid-area:4/1/auto/-1;justify-self:start;padding-bottom:8px}
+ #e{flex-direction:column}
+ #e button{flex:none;width:100%;aspect-ratio:1100/396}
+ #e span{writing-mode:horizontal-tb;right:auto;left:10px;top:auto;bottom:10px;padding:5px 12px 6px}
+ #e small{margin:0;white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){#e button{transition:none}}
+</style>
+</head>
+<body>
+<main id="top">
+  <div id="dai">
+    <h1 aria-label="北斎を探せ">北斎<i>を</i>探<i>せ</i></h1>
+    <p><b>六枚揃</b><br>どの絵にも、北斎がひとり。<br>探しに行く絵を選ぶ。</p>
+    <div class="iro" role="radiogroup" aria-label="色"><label><input type="radio" name="i" value="iro" checked><span>色つき</span></label><label><input type="radio" name="i" value="sumi"><span>墨だけ</span></label></div>
+    <small>北斎の絵をもとにした、新しい絵です。<br>北斎の作品ではありません。<br>使った絵は、各作の表紙に。</small>
+  </div>
+  <div id="e"></div>
+</main>
+<iframe id="fr" title="選んだ絵" hidden></iframe>
+
+<script>
+{
+const $=i=>document.getElementById(i), fr=$('fr');
+const E=[['yottsu','四つの場面','雀踊り・天満橋・花火・漫画づくし'],['byobu','金雲の屏風','二百六十六の絵姿'],['nishiki','錦絵','同じ絵姿を、版画の色で'],['shibai','芝居町の顔見世','百五十七の絵姿'],['furo','葛飾湯の初湯','百四十六の絵姿'],['sumo','相撲の興行','百五十七の絵姿']];
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const best=n=>{try{const t=JSON.parse(get('hokusai-'+n)||'{}').t;return t?`　最短 ${t<60?t+'秒':(t/60|0)+'分'+t%60+'秒'}`:''}catch{return''}};
+$('e').innerHTML=E.map(([n,a,s])=>`<button data-n="${n}"><picture><source media="(max-width:760px),(max-aspect-ratio:1/1)" srcset="img/${n}-yoko.jpg"><img src="img/${n}.jpg" alt=""></picture><span><b>${a}</b><small></small></span></button>`).join('');
+const B=[...document.querySelectorAll('#e button')], R=[...document.querySelectorAll('.iro input')];
+function list(){const m=get('hokusai-iro')=='sumi';document.body.classList.toggle('sumi',m);R.forEach(r=>r.checked=(r.value=='sumi')==m);B.forEach((b,i)=>b.querySelector('small').textContent=E[i][2]+best(E[i][0]))}
+R.forEach(r=>r.onchange=()=>{try{localStorage.setItem('hokusai-iro',r.value)}catch{}document.body.classList.toggle('sumi',r.value=='sumi')});
+// 絵の名を # に置くので、戻るボタンで目録へ帰れる
+let now='';
+function show(){const n=E.some(e=>e[0]==location.hash.slice(1))?location.hash.slice(1):'';if(n==now&&n)return;const old=now;now=n;
+  $('top').hidden=!!n;fr.hidden=!n;
+  if(n){fr.onload=()=>fr.focus();fr.contentWindow.location.replace(n+'/index.html')}
+  else{if(old)fr.contentWindow.location.replace('about:blank');list();if(old)B[E.findIndex(e=>e[0]==old)].focus({preventScroll:true})}}
+B.forEach(b=>b.onclick=()=>{location.hash=b.dataset.n});
+addEventListener('message',e=>{if(e.source==fr.contentWindow&&e.data=='mokuroku')location.hash='mokuroku'});
+addEventListener('hashchange',show);show();
+}
+</script>
+</body>
+</html>

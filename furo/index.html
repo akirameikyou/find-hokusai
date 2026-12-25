@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>北斎を探せ 葛飾湯の初湯</title>
+<meta name="claude:search" content="葛飾北斎の絵の人物を切り抜き、江戸の湯屋の一日を描いた一枚に集めた絵探しゲーム。暖簾の前、脱衣場、流し場、二階座敷、薪と水汲みの釜場の人混みから、杖をついた北斎を見つける。色つきと墨だけを切り替えられる。Find Hokusai at the Edo bathhouse, a seek-and-find woodblock-style picture.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Antique&family=Zen+Old+Mincho:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--shu:#b73a26;--sumi:#211c18;--usu:#5d5348;--kami:#f0e7d3;--dai:"Zen Antique","Yu Mincho","Hiragino Mincho ProN",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--kami) url(img/washi.jpg);color:var(--sumi);font:500 16px/1.7 "Zen Old Mincho","Yu Mincho","Hiragino Mincho ProN",serif;font-feature-settings:"palt"}
+h1,h2{font-family:var(--dai);font-weight:400;margin:0;line-height:1.1}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+canvas.drag{cursor:grabbing}
+button{font:inherit;font-weight:700;color:inherit;background:none;border:0;min-height:44px;min-width:44px;cursor:pointer}
+button:focus-visible,a:focus-visible,summary:focus-visible,.iro input:focus-visible+span{outline:3px solid var(--shu);outline-offset:2px}
+[hidden]{display:none!important}
+#mimi{position:absolute;width:0;height:0}
+
+/* 漉いたままの、耳のある和紙 */
+.kami{position:relative;isolation:isolate}
+.kami::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--kami) url(img/washi.jpg);filter:url(#ear) drop-shadow(0 1px 1px #21150a55) drop-shadow(0 5px 12px #21150a4d)}
+
+/* 色つき・墨だけ */
+.iro{display:inline-flex}
+.iro label{cursor:pointer}
+.iro input{position:absolute;opacity:0}
+.iro span{display:grid;place-items:center;min-height:44px;padding:0 13px;font-weight:700;color:var(--usu);position:relative}
+.iro span::after{content:"";position:absolute;left:13px;right:13px;bottom:7px;height:2px;background:var(--shu);transform:scaleX(0)}
+.iro input:checked+span{color:var(--sumi)}.iro input:checked+span::after{transform:none}
+.iro label:hover span{color:var(--sumi)}
+
+/* 遊んでいる間 */
+#hud>.kami{position:fixed}
+#who{left:14px;top:14px;display:flex;align-items:center;gap:12px;padding:8px 18px 8px 12px}
+#who img{height:76px;display:block;mix-blend-mode:multiply}
+#who b{display:block;font:400 23px/1.25 var(--dai)}
+#who div span{font-size:14px;line-height:1.5;display:block}
+#tools{right:14px;bottom:14px;display:flex;padding:2px 6px}
+#tools button,#menu button{padding:0 14px}
+#tools button:hover,#menu button:hover{color:var(--shu)}
+#menu{right:14px;top:14px;display:flex;padding:2px 6px}
+
+/* 表紙。絵そのものを背に、題の札を右に立てる。題の一字 T から大きさと間をとる */
+#paper{position:fixed;inset:0;pointer-events:none;background:url(img/washi.jpg);mix-blend-mode:multiply;opacity:.2}
+#top{--T:min(13.6vh,9vw);--b:calc(var(--T)*.382);--c:calc(var(--T)*.236);--d:max(15px,calc(var(--T)*.15));position:fixed;inset:0;overflow:hidden auto;scrollbar-width:none;display:flex;justify-content:flex-end;pointer-events:none}
+#dai{pointer-events:auto;display:grid;grid-template-columns:calc(var(--d)*5.85) var(--T);flex:none;align-content:center;column-gap:var(--c);row-gap:var(--c);padding:var(--b) calc(var(--b)*1.2) var(--b) calc(var(--b)*1.1);min-height:100vh;height:max-content;overflow-y:clip}
+#dai::before{inset:-12px -14px -12px 0}
+#dai h1{grid-area:1/2;writing-mode:vertical-rl;font-size:var(--T);line-height:1;letter-spacing:.066em;white-space:nowrap}
+#dai h1 i{font-style:normal;font-size:.8em;letter-spacing:.075em}
+#dai p{grid-area:1/1;writing-mode:vertical-rl;margin:0;padding-top:calc(var(--T)*.09);font-size:var(--d);line-height:1.95;letter-spacing:.08em;white-space:nowrap}
+#go{grid-area:1/1;align-self:end;justify-self:center;writing-mode:vertical-rl;font:400 calc(var(--T)*.3)/1 var(--dai);letter-spacing:.14em;padding:calc(var(--T)*.2) calc(var(--T)*.17);background:var(--sumi);color:var(--kami)}
+#go:hover{background:var(--shu)}
+#dai .iro{grid-area:2/1/auto/-1;justify-self:center}
+#src{grid-area:3/1/auto/-1;justify-self:center;font-size:14px;color:var(--usu);width:min(calc(var(--T)*2.6),100%)}
+#src summary{cursor:pointer;min-height:32px;text-align:center}
+#src ul{margin:6px 0;padding-left:1.2em}#src a{color:inherit}
+
+/* 見つけた */
+#win{position:fixed;left:50%;bottom:max(16px,4vh);transform:translateX(-50%);width:min(480px,calc(100% - 32px));padding:20px 24px 22px;text-align:center}
+#win h2{font-size:42px}#win p{margin:8px 0 14px}
+#win div{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.go{background:var(--sumi);color:var(--kami);padding:8px 24px}.go:hover{background:var(--shu)}
+.sub{box-shadow:inset 0 0 0 1px currentColor;padding:8px 18px}.sub:hover{color:var(--shu)}
+#wait{position:fixed;inset:0;display:grid;place-items:center;background:var(--kami) url(img/washi.jpg)}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ #top{--T:min(17vw,11vh);--d:max(15px,calc(var(--T)*.21))}
+ #dai{column-gap:calc(var(--T)*.18);padding:16px 18px 16px 22px}
+ #who{left:10px;top:10px;padding:6px 14px 6px 8px;gap:8px}#who img{height:56px}#who div span{display:none}#who b{font-size:20px}
+ #menu{right:10px;top:10px}#menu button{padding:0 10px}#hud .iro span{padding:0 9px}#hud .iro span::after{left:9px;right:9px}
+}
+#top .mokuroku{font:400 17px/1 var(--dai);letter-spacing:.1em;pointer-events:auto}.mokuroku:hover{color:var(--shu)}#top .mokuroku{grid-area:3/1/auto/-1;justify-self:center}#src{grid-row:4}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="群衆の絵。北斎を見つけてクリックします"></canvas><div id="paper"></div>
+
+<svg id="mimi" aria-hidden="true"><filter id="ear" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+
+<div id="hud" hidden>
+  <div id="who" class="kami"><img class="hk" alt="杖をついた北斎"><div><b id="name"></b><span>格子の羽織に杖。<br>この人を探す</span></div></div>
+  <div id="menu" class="kami"><button>表紙へ</button><button class="mokuroku" onclick="parent.postMessage('mokuroku','*')">目録へ</button></div>
+  <div id="tools" class="kami"><div class="iro" role="radiogroup" aria-label="色"><label><input type="radio" name="i1" value="iro"><span>色つき</span></label><label><input type="radio" name="i1" value="sumi"><span>墨だけ</span></label></div><button id="hint">ヒント</button><button id="out" aria-label="縮小">－</button><button id="in" aria-label="拡大">＋</button></div>
+</div>
+
+<main id="top" hidden>
+  <div id="dai" class="kami">
+    <h1 aria-label="北斎を探せ">北斎<i>を</i>探<i>せ</i></h1>
+    <p>初湯の朝、湯屋は大にぎわい。<br>同じ絵姿は、ふたつとない。<br>その中に、北斎がひとり。</p>
+    <button id="go">探す</button>
+    <div class="iro" role="radiogroup" aria-label="色"><label><input type="radio" name="i2" value="iro"><span>色つき</span></label><label><input type="radio" name="i2" value="sumi"><span>墨だけ</span></label></div>
+    <button class="mokuroku" onclick="parent.postMessage('mokuroku','*')">目録へ</button>
+    <details id="src"><summary>使った絵</summary><ul>
+      <li>人物：葛飾北斎『北斎漫画』初編・八編〜十三編（Internet Archive）。もとの版の墨・薄墨の別にしたがって塗り分け、着物の色はこの絵のために選びました。</li>
+      <li>北斎：<a href="https://asia.si.edu/object/F1904.282/">老北斎の像</a>（スミソニアン国立アジア美術館、CC0）。</li>
+      <li>通りの松：『冨嶽三十六景 下目黒』から。</li>
+      <li>湯屋、暖簾、薪、物干し、湯気、霞は、この絵のために新しく描いたものです。「葛飾湯」は架空の湯屋です。</li>
+      <li>流し場には、相撲や力仕事の図の、まわしや下帯の男たちを集めました。もとは湯屋の図ではありません。</li>
+      <li>北斎の作品ではありません。北斎の絵をもとにした、新しい絵です。</li>
+    </ul></details>
+  </div>
+</main>
+
+<section id="win" class="kami" hidden aria-live="polite"><h2>見つけた！</h2><p id="res"></p><div><button class="go" id="next">もう一度隠す</button><button class="sub" id="again">表紙へ</button></div></section>
+<div id="wait">絵をひろげています…</div>
+
+<script src="scene.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), cv=$('cv'), g=cv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const load=s=>new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=s});
+const HK=ITEM.length-1, rnd=(a=1,b=0)=>b+Math.random()*(a-b), pick=a=>a[Math.random()*a.length|0];
+let img={}, S=null, crowd=[], hk=null, view={x:0,y:0,z:1}, found=0, start=0, hints=0, ring=null, zone=null, say=null, fly=null, cover=1;
+let mono=(()=>{try{return localStorage.getItem('hokusai-iro')=='sumi'}catch{}})();
+const SCENE={W:4600,H:2200}, Q=215/300, A=o=>AT[o.i], bgs=n=>img['bg-'+(mono?'sumi':'iro')+n];
+const box=o=>{const p=A(o),w=p[3]*o.s,h=p[4]*o.s;return{x:o.x-w/2,y:o.y-h,w,h}};
+// 版画の雲や木、欄干を、うしろの人の手前にもう一度重ねる
+const over=COVER.map(([d,p])=>{const q=new Path2D;p.forEach(a=>q.lineTo(...a));q.closePath();const X=p.map(a=>a[0]),Y=p.map(a=>a[1]),b=[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)];
+  return{d,q,b,draw(){g.save();g.clip(q);back(b[0],b[2],b[1],b[3]);g.restore()}}});
+function back(x0,x1,y0=0,y1=2200){ // 見えている所だけを切り出して描く
+  x0=Math.max(0,Math.floor(Math.max(x0,view.x))-2);x1=Math.min(4600,Math.ceil(Math.min(x1,view.x+VW()/view.z))+2);y0=Math.max(0,Math.floor(Math.max(y0,view.y))-2);y1=Math.min(2200,Math.ceil(Math.min(y1,view.y+VH()/view.z))+2);
+  for(let n=0;n<2;n++){const a=Math.max(x0,n*2300),b=Math.min(x1,n*2300+2300);if(b>a&&y1>y0)g.drawImage(bgs(n),a-n*2300,y0,b-a,y1-y0,a,y0,b-a,y1-y0)}}
+
+// 和紙の繊維は、絵に重ねた一枚の紙で見せる（描き直さないので軽い）
+const paper=$('paper');
+function fibre(){const w=1024*view.z;paper.style.backgroundSize=w+'px';paper.style.backgroundPosition=`${-view.x*view.z%w}px ${-view.y*view.z%w}px`}
+
+/* ---- 全員は一度だけ。北斎は、よく見える所に立つひとりと入れ替わる ---- */
+function build(){
+  const all=PEOPLE.map(([i,x,y,k])=>({i,x,y,k,s:Q,d:y,f:1,r:(i*37)%997}));
+  hk=null; if(!cover){
+    const at=o=>({...o,i:HK}), clear=o=>{const h=box(at(o)),hx=h.x+h.w*.1,hw=h.w*.72,hh=h.h*.55;
+      if(h.x<60||h.x+h.w>SCENE.W-60||over.some(v=>v.d>o.d&&[.95,.7,.45,.2].some(t=>[-.14,.14].some(u=>g.isPointInPath(v.q,o.x+215*u,o.y-215*t)))))return 0;
+      return !all.some(c=>{if(c===o||c.d<=o.d)return 0;const b=box(c),ox=Math.min(hx+hw,b.x+b.w*.9)-Math.max(hx,b.x+b.w*.1),oy=Math.min(h.y+hh,b.y+b.h)-Math.max(h.y,b.y+b.h*.05);return ox>hw*.2&&oy>hh*.18})};
+    g.setTransform(1,0,0,1,0,0);
+    const ok=all.filter(o=>ITEM[o.i][0]!='pe'&&ITEM[o.i][1]<2&&A(o)[4]>(['二階','脱衣場'].includes(GROUP[o.k])?165:200)&&A(o)[3]<330&&clear(o)), k=pick([...new Set(ok.map(o=>o.k))]);
+    const o=pick(ok.filter(o=>o.k==k)); hk=at(o); all[all.indexOf(o)]=hk}
+  crowd=all.concat(over).sort((a,b)=>a.d-b.d);
+}
+
+/* ---- 見える範囲 ---- */
+const VW=()=>innerWidth, VH=()=>innerHeight;
+const minZ=()=>Math.max(VW()/S.W,VH()/S.H), maxZ=()=>Math.max(2.2,minZ()*1.5);
+function clamp(v=view){v.z=Math.min(maxZ(),Math.max(minZ(),v.z));v.x=Math.min(S.W-VW()/v.z,Math.max(0,v.x));v.y=Math.min(S.H-VH()/v.z,Math.max(0,v.y));return v}
+function zoom(k,cx=VW()/2,cy=VH()/2){if(!S||found)return;const wx=view.x+cx/view.z,wy=view.y+cy/view.z;view.z=Math.min(maxZ(),Math.max(minZ(),view.z*k));view.x=wx-cx/view.z;view.y=wy-cy/view.z;clamp()}
+function size(){const d=Math.min(2,devicePixelRatio||1);cv.width=VW()*d;cv.height=VH()*d;if(S)clamp();dirty=1}
+
+/* ---- 描く ---- */
+let dirty=1, lastBeat=-1, prev=0;
+const N=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return(v-Math.floor(v))*2-1};
+function draw(now){
+  const d=cv.width/VW(), z=view.z*d, beat=calm?0:Math.floor(now/170);
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#f0e7d3';g.fillRect(0,0,cv.width,cv.height);
+  g.setTransform(z,0,0,z,-view.x*z,-view.y*z); g.imageSmoothingQuality='high';
+  back(view.x,view.x+VW()/view.z);
+  const x0=view.x-160,x1=view.x+VW()/view.z+160,y0=view.y,y1=view.y+VH()/view.z+300;
+  const sh=mono?'sumi':'iro';
+  for(const o of crowd){
+    if(o.draw){if(o.b[2]<view.x||o.b[0]>x1||o.b[3]<y0||o.b[1]>y1)continue;g.setTransform(z,0,0,z,-view.x*z,-view.y*z);o.draw();continue}
+    if(o.x<x0||o.x>x1||o.y<y0||o.y>y1)continue;
+    // 版ずれのような、かすかなぶれ。人ごとに拍をずらす
+    const t=Math.floor((beat+o.r)/2), a=calm?0:N(o.r,t)*.013, th=ITEM[o.i][0], hop=th=='dn'?2.2:1;
+    const c=Math.cos(a),s=Math.sin(a),k=o.s*z,f=o===hk?1:o.f;
+    const X=(o.x+N(o.r+9,t)*1.1*hop*!calm-view.x)*z, Y=(o.y+N(o.r+5,t)*.9*hop*!calm-view.y)*z;
+    g.setTransform(c*k*f,s*k*f,-s*k,c*k,X,Y);
+    const p=AT[o.i]; g.drawImage(img[sh+p[0]],p[1],p[2],p[3],p[4],-p[3]/2,-p[4],p[3],p[4]);
+  }
+  g.setTransform(z,0,0,z,-view.x*z,-view.y*z);
+  fibre();
+  if(found){ // まわりを暗くして北斎だけ照らす
+    const b=box(hk),r=b.h*.78,k=Math.min(1,(now-found)/700);
+    g.fillStyle=`rgba(28,22,18,${.7*k})`;g.beginPath();g.rect(view.x-9,view.y-9,VW()/view.z+18,VH()/view.z+18);g.moveTo(hk.x+r+(1-k)*900,hk.y-b.h*.5);g.arc(hk.x,hk.y-b.h*.5,r+(1-k)*900,0,Math.PI*2);g.fill('evenodd');
+    g.lineWidth=5/view.z;g.strokeStyle='#b73a26';g.beginPath();g.arc(hk.x,hk.y-b.h*.5,r+(1-k)*900,0,7);g.stroke();
+  }else if(zone){ // ヒントの範囲の外に薄紙をかける。次のヒントまで残す
+    const[a,b,c,d]=zone.r,k=Math.min(1,(now-zone.t)/900);
+    g.fillStyle=`rgba(240,231,211,${.68*k})`;g.beginPath();g.rect(-9,-9,S.W+18,S.H+18);g.rect(a,b,c-a,d-b);g.fill('evenodd');
+    g.lineWidth=5/view.z;g.setLineDash([22/view.z,12/view.z]);g.strokeStyle=`rgba(183,58,38,${k})`;g.beginPath();
+    for(const x of[a,c])if(x>0&&x<S.W){g.moveTo(x,b);g.lineTo(x,d)}
+    for(const y of[b,d])if(y>0&&y<S.H){g.moveTo(a,y);g.lineTo(c,y)}
+    g.stroke();g.setLineDash([]);
+  }else if(ring){
+    const q=Math.max(0,1-(now-ring.t)/5000);if(!q)ring=null;else{g.lineWidth=7/view.z;g.setLineDash([22/view.z,12/view.z]);g.strokeStyle=`rgba(183,58,38,${Math.min(1,q*3)})`;g.beginPath();g.arc(ring.x,ring.y,ring.r,0,7);g.stroke();g.setLineDash([])}
+  }
+  if(say&&!found){
+    if(now-say.t>1500)say=null;else{const u=1/view.z;g.font=`700 ${17*u}px "Zen Old Mincho","Yu Mincho",serif`;const w=g.measureText(say.s).width+26*u,h=36*u;
+      const x=Math.min(view.x+VW()*u-w-8*u,Math.max(view.x+8*u,say.x-w/2)),y=Math.max(view.y+8*u,say.y-h-12*u);
+      g.fillStyle='#fffaf0';g.strokeStyle='#1d1a17';g.lineWidth=1.6*u;g.beginPath();g.roundRect(x,y,w,h,3*u);g.fill();g.stroke();
+      g.beginPath();g.moveTo(say.x-7*u,y+h-u);g.lineTo(say.x,y+h+10*u);g.lineTo(say.x+7*u,y+h-u);g.fill();g.fillStyle='#1d1a17';g.textBaseline='middle';g.fillText(say.s,x+13*u,y+h/2+u)}
+  }
+}
+function loop(now){
+  requestAnimationFrame(loop); if(!S)return;
+  if(fly){const k=Math.min(1,(now-fly.t)/900),e=k*k*(3-2*k);for(const i of['x','y','z'])view[i]=fly.a[i]+(fly.b[i]-fly.a[i])*e;dirty=1;if(k==1)fly=null}
+  const beat=calm?0:Math.floor(now/170);
+  if(!dirty&&beat==lastBeat&&!ring&&!say&&!(zone&&now-zone.t<1100)&&!(found&&now-found<900))return;
+  lastBeat=beat;dirty=0;prev=now;draw(now);
+}
+
+/* ---- 遊び ---- */
+const best=JSON.parse((()=>{try{return localStorage.getItem('hokusai-furo')}catch{}})()||'{}');
+const sec=t=>t<60?`${t}秒`:`${t/60|0}分${t%60}秒`;
+function frame(){view={x:0,y:0,z:minZ()};view.y=(S.H-VH()/view.z)/2;clamp()}
+function play(){S=SCENE;cover=0;found=hints=0;ring=zone=say=fly=null;build();if(!$('top').hidden)frame();else fly={t:performance.now(),a:{...view},b:(()=>{const v=view;frame();const n=view;view=v;return n})()};
+  $('top').hidden=$('win').hidden=true;$('hud').hidden=$('tools').hidden=false;$('name').textContent='北斎を探せ';$('hint').textContent='ヒント';start=performance.now();dirty=1}
+function menu(){S=SCENE;cover=1;found=0;ring=zone=say=fly=null;build();frame();$('hud').hidden=$('win').hidden=true;$('top').hidden=false;dirty=1}
+const WRONG=['人ちがいだよ','ちがう、ちがう','北斎さん？ さあねえ','もっとよく見な','あっちで見たよ、たぶん'];
+const KIND={流し場:['背中を流してくれるかい','湯がはねるよ','いい湯だねえ'],脱衣場:['着替えの最中だよ','わしの着物を知らないか'],二階:['湯上がりの一服さ','まあ、あがっておいき'],釜場:['湯をわかすのに忙しいんだ','薪が足りないよ'],表:['一番風呂はもう終わったよ','下駄をまちがえないでおくれ']};
+function tap(cx,cy){
+  if(found||cover)return;const x=view.x+cx/view.z,y=view.y+cy/view.z,b=box(hk),m=Math.max(4,12/view.z);
+  if(x>b.x-m&&x<b.x+b.w+m&&y>b.y-m&&y<b.y+b.h+m){win();return}
+  for(let i=crowd.length-1;i>=0;i--){const o=crowd[i];if(o.draw)continue;const q=box(o);if(o!==hk&&x>q.x&&x<q.x+q.w&&y>q.y&&y<q.y+q.h){const k=KIND[GROUP[o.k]];say={s:ITEM[o.i][0]=='pe'?'……':k&&Math.random()<.5?pick(k):pick(WRONG),x:o.x,y:q.y,t:performance.now()};return}}
+}
+function win(){found=performance.now();const t=Math.max(1,Math.round((found-start)/1000));ring=say=null;$('tools').hidden=true;
+  const b=box(hk),z=Math.min(VW()*.55/b.w,VH()*.42/b.h,3.2);
+  fly={t:found,a:{...view},b:{z,x:Math.min(S.W-VW()/z,Math.max(0,hk.x-VW()/2/z)),y:hk.y-b.h/2-VH()*.36/z}};
+  const rec=!hints&&(!best.t||t<best.t);if(rec){best.t=t;try{localStorage.setItem('hokusai-furo',JSON.stringify(best))}catch{}}
+  $('res').textContent=`${GROUP[hk.k]}で、${sec(t)}`+(hints?`、ヒント${hints}回`:rec?'。これまでの最短です':'');
+  const s=S;setTimeout(()=>{if(found){$('win').hidden=false;$('next').focus({preventScroll:true})}},1000)}
+$('next').onclick=$('go').onclick=play;$('again').onclick=menu;$('menu').firstElementChild.onclick=menu;
+
+// 色つき・墨だけを切り替える。遊んでいる途中でも、人の並びはそのまま
+let want;
+async function iro(m){want=m;try{await need(m)}catch{return iro(mono)}if(want!==m)return;mono=m;document.body.classList.toggle('sumi',m);try{localStorage.setItem('hokusai-iro',m?'sumi':'iro')}catch{}
+  document.querySelectorAll('.iro input').forEach(i=>i.checked=(i.value=='sumi')==m);document.querySelectorAll('img.hk').forEach(i=>i.src=`img/hokusai-${m?'sumi':'iro'}.webp`);
+  dirty=1}
+document.querySelectorAll('.iro input').forEach(i=>i.onchange=()=>iro(i.value=='sumi'));
+$('in').onclick=()=>zoom(1.5);$('out').onclick=()=>zoom(1/1.5);
+// 一回目は絵の左右どちらか半分、二回目はその上か下、三回目から輪で絞る
+$('hint').onclick=()=>{if(found)return;hints++;const T=performance.now();let cx,cy,z;ring=zone=null;
+  if(hints<3){
+    const b=box(hk),L=hk.x<S.W/2,U=hk.y-b.h/2<S.H/2,half=hints==1;
+    const q=[L?0:Math.min(S.W/2,b.x-20),half||U?0:Math.min(S.H/2,b.y-20),L?Math.max(S.W/2,b.x+b.w+20):S.W,half||!U?S.H:Math.max(S.H/2,hk.y+20)];
+    zone={r:q,t:T};cx=(q[0]+q[2])/2;cy=(q[1]+q[3])/2;z=Math.min(VW()/(q[2]-q[0]),VH()/(q[3]-q[1]));
+    $('name').textContent=(L?'左':'右')+(half?'半分にいる':U?'上にいる':'下にいる');
+  }else{
+    const r=[460,300,190][Math.min(2,hints-3)],a=rnd(6.28),k=rnd(r*.6);cx=hk.x+Math.cos(a)*k;cy=hk.y-60+Math.sin(a)*k;
+    ring={x:cx,y:cy,r,t:T+900};z=Math.min(VW(),VH())*.9/(2*r);$('name').textContent='輪の中にいる'}
+  z=Math.min(maxZ(),Math.max(minZ(),z));
+  if(zone&&(zone.r[2]-zone.r[0])*z>VW()+9)cx=hk.x<S.W/2?zone.r[2]-VW()/z*.36:zone.r[0]+VW()/z*.36; // 細い画面では、人の多い境目の側から見せる
+  fly={t:T,a:{...view},b:clamp({z,x:cx-VW()/2/z,y:cy-VH()/2/z})};$('hint').textContent=`ヒント ${hints}`};
+
+const pt=new Map();let moved=0,gap0=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size==1)moved=0;else moved=99;gap0=0;cv.classList.add('drag')};
+cv.onpointermove=e=>{const q=pt.get(e.pointerId);if(!q||cover||found||fly)return;const dx=e.clientX-q[0],dy=e.clientY-q[1];pt.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+  const n=pt.size;view.x-=dx/view.z/n;view.y-=dy/view.z/n;
+  if(n==2){const[a,b]=[...pt.values()],w=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap0)zoom(w/gap0,(a[0]+b[0])/2,(a[1]+b[1])/2);gap0=w}
+  clamp();dirty=1};
+cv.onpointerup=e=>{const one=pt.size==1;pt.delete(e.pointerId);gap0=0;if(!pt.size)cv.classList.remove('drag');if(one&&moved<9)tap(e.clientX,e.clientY)};
+cv.onpointercancel=e=>{pt.delete(e.pointerId);gap0=0};
+cv.addEventListener('wheel',e=>{e.preventDefault();if(!fly&&!cover){zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX,e.clientY);dirty=1}},{passive:false});
+addEventListener('keydown',e=>{if(cover||found)return;const s=90/view.z,k={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];
+  if(k){view.x+=k[0];view.y+=k[1];clamp();dirty=1;e.preventDefault()}else if(e.key=='+'||e.key==';')zoom(1.3);else if(e.key=='-')zoom(1/1.3);dirty=1});
+addEventListener('resize',size);
+
+// 選ばれた色の絵だけを読む。もう一方は切り替えたときに読む
+const got={};
+const again=async(u,n=3)=>{for(;;)try{return await load(u)}catch(e){if(!--n)throw e;await new Promise(r=>setTimeout(r,600))}};
+const need=m=>got[+m]??=Promise.all([...[0,1].map(n=>`bg-${m?'sumi':'iro'}${n}.jpg`),...[0,1,2].map(n=>`${m?'sumi':'iro'}${n}.webp`)].map(async f=>img[f.split('.')[0]]??=await again('img/'+f))).catch(e=>{delete got[+m];throw e});
+Promise.all([need(!!mono),...['washi.jpg'].map(async f=>img[f.split('.')[0]]=await again('img/'+f)),document.fonts.load('34px "Zen Antique"','葛飾湯初湯').catch(()=>{})])
+ .then(()=>{$('wait').remove();iro(mono);menu();size();requestAnimationFrame(loop)},()=>$('wait').textContent='絵を読み込めませんでした。ページを読み直してください。');
+}
+</script>
+</body>
+</html>

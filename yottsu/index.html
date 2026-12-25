@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>北斎を探せ</title>
+<meta name="claude:search" content="葛飾北斎の絵の人物を切り抜いて集めた群衆の中から、杖をついた北斎を見つける絵探しゲーム。雀踊り、天満橋、両国の花火、北斎漫画の四つの場面があり、「色つき」と墨一色の「墨だけ」を切り替えられる。藍と生成りの和紙に縦書きの題を置いた表紙。拡大と移動をしながら探して、見つけたら押す。Find Hokusai, a hidden-object game in the style of a seek-and-find picture book, in colour or ink only.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Antique&family=Zen+Old+Mincho:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--shu:#b73a26;--sumi:#211c18;--usu:#5d5348;--kami:#f0e7d3;--dai:"Zen Antique","Yu Mincho","Hiragino Mincho ProN",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--kami) url(img2/washi.jpg);color:var(--sumi);font:500 16px/1.7 "Zen Old Mincho","Yu Mincho","Hiragino Mincho ProN",serif;font-feature-settings:"palt"}
+h1,h2{font-family:var(--dai);font-weight:400;margin:0;line-height:1.1}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+canvas.drag{cursor:grabbing}
+button{font:inherit;font-weight:700;color:inherit;background:none;border:0;min-height:44px;min-width:44px;cursor:pointer}
+button:focus-visible,a:focus-visible,summary:focus-visible,.iro input:focus-visible+span{outline:3px solid var(--shu);outline-offset:2px}
+[hidden]{display:none!important}
+#mimi{position:absolute;width:0;height:0}
+
+/* 漉いたままの、耳のある和紙 */
+.kami{position:relative;isolation:isolate}
+.kami::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--kami) url(img2/washi.jpg);filter:url(#ear) drop-shadow(0 1px 1px #21150a55) drop-shadow(0 5px 12px #21150a4d)}
+
+/* 色つき・墨だけ */
+.iro{display:inline-flex}
+.iro label{cursor:pointer}
+.iro input{position:absolute;opacity:0}
+.iro span{display:grid;place-items:center;min-height:44px;padding:0 13px;font-weight:700;color:var(--usu);position:relative}
+.iro span::after{content:"";position:absolute;left:13px;right:13px;bottom:7px;height:2px;background:var(--shu);transform:scaleX(0)}
+.iro input:checked+span{color:var(--sumi)}.iro input:checked+span::after{transform:none}
+.iro label:hover span{color:var(--sumi)}
+
+/* 遊んでいる間 */
+#hud>.kami{position:fixed}
+#who{left:14px;top:14px;display:flex;align-items:center;gap:12px;padding:8px 18px 8px 12px}
+#who img{height:76px;display:block;mix-blend-mode:multiply}
+#who b{display:block;font:400 23px/1.25 var(--dai)}
+#who div span{font-size:14px;line-height:1.5;display:block}
+#tools{right:14px;bottom:14px;display:flex;padding:2px 6px}
+#tools button,#menu button{padding:0 14px}
+#tools button:hover,#menu button:hover{color:var(--shu)}
+#menu{right:14px;top:14px;display:flex;padding:2px 6px}
+
+/* 表紙。題の一字 T を元に、大きさと間を黄金比の段でとる */
+#top{--T:min(14.6vh,9vw);--a:calc(var(--T)*.618);--b:calc(var(--T)*.382);--c:calc(var(--T)*.236);--d:max(15px,calc(var(--T)*.146));--H:calc(var(--T)*4.9);
+ position:fixed;inset:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:#f0e7d366 transparent;background:#1e3e60 url(img2/washi-ai.jpg);
+ display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:0}
+.sumi #top{background-color:#4a443d;background-blend-mode:luminosity}
+#dai{grid-area:1/2;display:grid;grid-template-columns:auto auto auto;align-content:center;column-gap:var(--c);padding:var(--b) calc(var(--b)*1.25) var(--b) var(--b);min-height:100vh;overflow-y:clip}
+#dai::before{inset:-12px -14px -12px 0}
+#dai h1{grid-area:1/3;writing-mode:vertical-rl;font-size:var(--T);line-height:1;height:var(--H);letter-spacing:.066em;white-space:nowrap}
+#dai h1 i{font-style:normal;font-size:.8em;letter-spacing:.075em}
+#dai p{grid-area:1/2;writing-mode:vertical-rl;margin:0;padding-top:calc(var(--T)*.09);font-size:var(--d);line-height:1.95;letter-spacing:.08em;white-space:nowrap}
+#dai .iro{grid-area:1/2;align-self:end;justify-self:center;flex-direction:column}
+#dai .iro span{padding:0 4px}#dai .iro span::after{left:4px;right:4px}
+#dai img{grid-area:1/1;height:calc(var(--H)*.94);width:auto;mix-blend-mode:multiply;align-self:end}
+#kaku{grid-area:1/1;display:grid;align-content:center;justify-items:center;padding:var(--b)}
+#list{display:grid;grid-template-columns:repeat(4,minmax(0,calc(var(--T)*1.25)));justify-content:center;gap:var(--c);height:var(--H);width:100%}
+#list button{padding:0;display:grid;grid-template-rows:61.8% 38.2%;text-align:left;background:var(--kami) url(img2/washi.jpg);box-shadow:0 2px 3px #0a162466,0 10px 22px #0a162455;transition:transform .2s}
+#list button:nth-child(2){background-position:-310px -140px}#list button:nth-child(3){background-position:-620px -420px}#list button:nth-child(4){background-position:-130px -700px}
+#list i{display:block;background:center/cover;margin:6px 6px 0}
+#list em{font-style:normal;writing-mode:vertical-rl;padding:calc(var(--T)*.12) calc(var(--T)*.1) 4px;display:block;overflow:hidden}
+#list b{display:block;font:400 var(--c)/1.35 var(--dai);letter-spacing:.02em}
+#list em span{display:block;font-size:max(13px,calc(var(--T)*.115));font-weight:500;line-height:1.5;color:var(--usu)}
+#list button:hover,#list button:focus-visible{transform:translateY(-6px)}#list button:hover b{color:var(--shu)}
+#src{font-size:14px;position:absolute;left:var(--b);top:calc(100vh - 44px);max-width:46em;color:#efe5d0;padding-bottom:4px}
+#src summary{cursor:pointer;min-height:32px}
+#src ul{margin:6px 0;padding-left:1.2em}#src a{color:inherit}
+@media(prefers-reduced-motion:reduce){#list button{transition:none}}
+
+/* 見つけた */
+#win{position:fixed;left:50%;bottom:max(16px,4vh);transform:translateX(-50%);width:min(480px,calc(100% - 32px));padding:20px 24px 22px;text-align:center}
+#win h2{font-size:42px}#win p{margin:8px 0 14px}
+#win div{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.go{background:var(--sumi);color:var(--kami);padding:8px 24px}.go:hover{background:var(--shu)}
+.sub{box-shadow:inset 0 0 0 1px currentColor;padding:8px 18px}.sub:hover{color:var(--shu)}
+#wait{position:fixed;inset:0;display:grid;place-items:center;background:var(--kami) url(img2/washi.jpg)}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ #top{--T:min(17.4vw,9.4vh);--d:max(15px,calc(var(--T)*.22));grid-template-columns:minmax(0,1fr);align-content:start}
+ #dai{grid-area:1/1;min-height:0;grid-template-columns:minmax(0,1fr) auto auto;padding:var(--b) var(--b) var(--c);column-gap:calc(var(--T)*.2)}
+ #dai{overflow:visible;overflow-x:clip}#dai::before{inset:-12px -12px 0}
+ #dai p{line-height:1.75}
+ #dai img{justify-self:center;height:calc(var(--H)*.96)}
+ #dai .iro{grid-area:2/1/auto/-1;flex-direction:row;margin-top:6px}#dai .iro span{padding:0 14px}#dai .iro span::after{left:14px;right:14px}
+ #kaku{grid-area:2/1;padding:22px 16px 10px}
+ #list{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;height:calc(var(--T)*4.2)}
+ #list i{margin:4px 4px 0}#list em{padding:9px 4px 0;justify-self:center}#list button{grid-template-rows:57% 43%}#list b{font-size:calc(var(--T)*.285);white-space:nowrap}#list em span{display:none}
+ #src{position:static;padding:0 16px 20px}
+ #who{left:10px;top:10px;padding:6px 14px 6px 8px;gap:8px}#who img{height:56px}#who div span{display:none}#who b{font-size:20px}
+ #menu{right:10px;top:10px}#menu button{padding:0 10px}#hud .iro span{padding:0 9px}#hud .iro span::after{left:9px;right:9px}
+}
+#top .mokuroku{font:400 17px/1 var(--dai);letter-spacing:.1em;pointer-events:auto}.mokuroku:hover{color:var(--shu)}#top .mokuroku{position:absolute;left:14px;top:10px;color:#efe5d0}#top .mokuroku:hover{color:#fff}@media(max-width:760px),(max-aspect-ratio:1/1){#top .mokuroku,#top .mokuroku:hover{color:var(--sumi)}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="群衆の絵。北斎を見つけてクリックします"></canvas>
+
+<svg id="mimi" aria-hidden="true"><filter id="ear" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+
+<div id="hud" hidden>
+  <div id="who" class="kami"><img class="hk" alt="杖をついた北斎"><div><b id="name"></b><span>格子の羽織に杖。<br>この人を探す</span></div></div>
+  <div id="menu" class="kami"><button>場面を選ぶ</button><button class="mokuroku" onclick="parent.postMessage('mokuroku','*')">目録へ</button></div>
+  <div id="tools" class="kami"><div class="iro" role="radiogroup" aria-label="色"><label><input type="radio" name="i1" value="iro"><span>色つき</span></label><label><input type="radio" name="i1" value="sumi"><span>墨だけ</span></label></div><button id="hint">ヒント</button><button id="out" aria-label="縮小">－</button><button id="in" aria-label="拡大">＋</button></div>
+</div>
+
+<main id="top" hidden>
+  <div id="dai" class="kami">
+    <h1 aria-label="北斎を探せ">北斎<i>を</i>探<i>せ</i></h1>
+    <p>北斎の描いた人びとの中に、<br>北斎がひとり、まぎれています。<br>見つけたら、押してください。</p>
+    <img class="hk" alt="杖をついて立つ、格子の羽織の北斎">
+    <div class="iro" role="radiogroup" aria-label="色"><label><input type="radio" name="i2" value="iro"><span>色つき</span></label><label><input type="radio" name="i2" value="sumi"><span>墨だけ</span></label></div>
+  </div>
+  <button class="mokuroku" onclick="parent.postMessage('mokuroku','*')">目録へ</button><div id="kaku"><div id="list"></div></div>
+  <details id="src"><summary>使った絵</summary>
+    <ul>
+      <li>人物：葛飾北斎『北斎漫画』初編・二編・三編・八編・十一編（<a href="https://archive.org/details/hokusaimanga03kats">Internet Archive／ブリガムヤング大学図書館</a>）。切り抜いて、大きさをそろえました。「色つき」では着物に色を足し、「墨だけ」では元の色も墨の濃淡に直しています。</li>
+      <li>北斎：<a href="https://asia.si.edu/object/F1904.282/">老北斎の像</a>（スミソニアン国立アジア美術館、CC0）。「色つき」では羽織に色を足しています。</li>
+      <li>天満橋：『諸国名橋奇覧 摂州天満橋』（メトロポリタン美術館、CC0）。橋と舟に人を足しています。</li>
+      <li>花火：『新板浮絵 両国橋夕涼花火見物之図』（Wikimedia Commons、パブリックドメイン）。勝春朗と名乗った若いころの作。人と花火を足しています。</li>
+    </ul>
+  </details>
+</main>
+
+<section id="win" class="kami" hidden aria-live="polite"><h2>見つけた！</h2><p id="res"></p><div><button class="go" id="next"></button><button class="sub" id="again">もう一度隠す</button></div></section>
+<div id="wait">絵をひろげています…</div>
+
+<script src="people2.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), cv=$('cv'), g=cv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const load=s=>new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=s});
+// 人物は番号で持つ。ITEM[番号]=[題材,役目]、SETS[色].at[番号]=[画像,x,y,幅,高さ]。立った大人の高さは215
+const HK=ITEM.length-1, rnd=(a=1,b=0)=>b+Math.random()*(a-b), pick=a=>a[Math.random()*a.length|0];
+const all=f=>ITEM.flatMap((p,i)=>p&&i!=HK&&f(p[0],p[1])?[i]:[]);
+let img={}, S=null, crowd=[], hk=null, view={x:0,y:0,z:1}, found=0, start=0, hints=0, ring=null, say=null, fly=null, sparks=[], glow=0;
+let mono=(()=>{try{return localStorage.getItem('hokusai-iro')=='sumi'}catch{}})();
+const set=s=>mono?(s.sets=='iro'?'sumi':'sumib'):s.sets;
+const A=o=>SETS[set(S)].at[o.i];
+
+/* ---- 場面 ---- */
+// 折れ線の上の高さ
+const along=(pts,x)=>{if(x<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i++)if(x<=pts[i][0]){const[a,b]=pts[i-1],[c,d]=pts[i];return b+(d-b)*(x-a)/(c-a)}return pts.at(-1)[1]};
+// 題材ごとの割合で人を選ぶ。荷馬や二人連れなど幅をとる絵は控えめに
+const mix=(f,w)=>{const m=Object.entries(w).map(([k,p])=>[all((t,r)=>t==k&&f(t,r)),p]).filter(m=>m[0].length),sum=m.reduce((a,b)=>a+b[1],0);
+  return()=>{for(;;){let r=Math.random()*sum,l=m[0][0];for(const[a,p]of m)if((r-=p)<0){l=a;break}const i=pick(l),at=SETS.iro.at[i];if(at[3]<190||Math.random()<.35)return i}}};
+const P=(i,x,y,s)=>({i,x,y,d:y,s,f:Math.random()<.5?-1:1,r:Math.random()*999|0});
+// 重ならないよう、同じ人が続かないように並べる。fit=はみ出さずに両端をそろえる
+function row(out,x0,x1,yf,sf,gap,who,wob=0,fit){
+  let last=[],me=[],end=0;
+  for(let x=x0;x<x1;){
+    let p,n=0; do p=who(); while(last.includes(p)&&n++<30); last=[...last.slice(-5),p];
+    const y0=typeof yf=='function'?yf(x):yf, s=typeof sf=='function'?sf(x,y0):sf, w=SETS.iro.at[p][3]*s; x+=w*(fit&&!me.length?1:gap)/2;
+    if(fit&&x+w/2>x1)break;
+    me.push(P(p,x,y0+rnd(wob,-wob),s)); end=x+w/2; x+=w*gap/2;
+  }
+  if(fit&&me.length>1){const e=(x1-end)/(me.length-1);me.forEach((o,k)=>o.x+=e*k)}
+  out.push(...me);
+}
+const W=(t,r)=>r.includes('w'), MACHI={ma:.44,on:.19,ta:.17,as:.1,sh:.04,se:.06};
+// 版画の一部を、足した人の手前にもう一度重ねる（屋根・舟べり・櫓の柱）
+const cover=(d,...p)=>{const q=new Path2D;p.forEach(([x,y])=>q.lineTo(x*2,y*2));q.closePath();return{d,q,draw(){g.save();g.clip(q);g.drawImage(bg(),0,0,S.W,S.H);g.restore()}}};
+const bg=()=>img[S.id+(mono?'-sumi':'')];
+// 欄干
+function rail(pts,x0,x1,h,step,c1,c2){
+  if(mono){c1='#2a2521';c2='#e4dac4'}
+  for(const[t,w]of[[1,.17],[.42,.12]])for(const[c,k]of[[c1,2.6],[c2,0]]){g.beginPath();for(let x=x0;x<=x1;x+=20)g.lineTo(x,along(pts,x)-h(x)*t);g.lineWidth=h(x1)*w+k*2-1;g.strokeStyle=c;g.stroke()}
+  for(let x=x0+6;x<x1;x+=step(x)){const q=h(x),w=q*.2,y=along(pts,x);g.fillStyle=c1;g.fillRect(x-w/2-2,y-q*1.16,w+4,q*1.2);g.fillStyle=c2;g.fillRect(x-w/2,y-q*1.12,w,q*1.14)}
+}
+const TENMA=[[0,1452],[230,1318],[470,1206],[770,1098],[1090,1016],[1470,984],[1870,994],[2170,1048],[2470,1128],[2770,1240],[3070,1380],[3370,1540],[3570,1660],[3744,1786]];
+const TENS=[[0,.24],[400,.31],[1000,.45],[1600,.53],[2200,.6],[3000,.7],[3744,.86]];
+// 両国橋の向こう側と手前側、足もとの高さと人の大きさ（どれも元の絵の人から測った）
+const D=a=>a.map(([x,y])=>[x*2,y*2]);
+const FAR=D([[590,694],[747,616],[910,560],[1060,533],[1310,514],[1497,506],[1784,518]]), NEAR=D([[590,716],[700,728],[766,718],[910,661],[1060,598],[1185,560],[1310,538],[1497,525],[1784,546]]);
+const HASHI=[[1180,.5],[1900,.43],[2600,.38],[3568,.35]], MICHI=[[1400,.4],[1520,.48],[1720,.64],[1920,.83],[2030,.98],[2170,1.18],[2440,1.32]];
+const PAGES=[['ma','町の人'],['ta','旅と荷'],['on','女たち'],['as','芸と遊び'],['dn','雀踊り'],['za','座敷'],['sh','仕事'],['ku','公家'],['se','仙人と僧'],['su','力士']];
+const PW=752,PH=1318,page=i=>[52+(4-i%5)*786,46+(i/5|0)*1360];
+const STAGES=[
+ {id:'suzume',name:'雀踊り',note:'まずは小手しらべ',W:2700,H:1800,sets:'iro',make(){
+   const o=[], w=mix(()=>1,{dn:1}); for(let y=300,i=0;y<1420;y+=158,i++)row(o,14+(i%2)*54,2686,y,.88,.8,w,16,1);
+   // 手前は囃子方と、うしろ姿の見物
+   const g=all((t,r)=>r.includes('g')),b=all((t,r)=>r.includes('b')&&!r.includes('g'));
+   row(o,60,2640,1556,.88,1.18,()=>pick(g),6,1); row(o,20,2690,1672,.88,1.1,()=>pick(b),6,1); row(o,70,2660,1782,.88,1.16,()=>pick(b),4,1); return o},
+  paint(){paper()}},
+ {id:'tenma',name:'天満橋',note:'祭の夜、橋は人だらけ',W:3744,H:2492,sets:'ten',make(){
+   const o=[], sf=x=>along(TENS,x), w=mix(W,MACHI);
+   for(let k=2;k>=0;k--)row(o,20+k*20,3740,x=>along(TENMA,x)-k*56*sf(x)-7,sf,.86,w,4);
+   // 舟遊びの客、屋根には瓦を直す人と猫
+   const v=all((t,r)=>r.includes('v')); row(o,424,736,2264,.74,.86,()=>pick(v),2); row(o,440,716,2284,.74,1,()=>pick(v),2);
+   o.push(P(176,3170,2262,.92),P(242,3284,2027,.95),P(245,3056,2146,.95));
+   o.push({d:1900,draw(){rail(TENMA,0,3744,x=>62*along(TENS,x)/.6*.8,x=>70+58*x/3744,'#4a3328','#e3a88b')}},
+    cover(2400,[92,1083],[136,1114],[205,1131],[286,1135],[367,1114],[425,1079],[467,1041],[430,1142],[330,1168],[200,1164],[105,1140],[70,1090]));
+   return o},
+  paint(){g.drawImage(bg(),0,0,3744,2492)}},
+ {id:'ryogoku',name:'両国の花火',note:'夕涼みの人出、空に花火',W:3568,H:2372,sky:1,night:1,sets:'ryo',make(){
+   const o=[], w=mix(W,MACHI), m=(x,y)=>along(MICHI,y);
+   for(let k=0;k<5;k++){const t=k/4,y=x=>along(FAR,x)*(1-t)+along(NEAR,x)*t;row(o,1190+k*36,3560,y,x=>along(HASHI,x)*(.94+t*.1),1.02,w,3)}
+   const lane=(y,a,b,gap=1)=>row(o,a*2,b*2,y*2,m,gap,w,6);
+   lane(728,532,625);lane(752,528,632);lane(778,512,632);lane(806,474,628);lane(832,440,626);lane(856,356,560);   // 橋のたもと
+   lane(905,218,322,.9);lane(945,216,330,.9);lane(985,222,440,.95);lane(1022,226,500,.95);lane(1070,316,520,.95);lane(1125,322,530,.95);lane(1190,316,530,.95); // 左の通り
+   lane(966,772,1050,.86);lane(998,890,1062,.86);lane(1032,884,1066,.86);lane(1072,868,1060,.86);                 // 小屋のあいだ
+   lane(1040,1560,1772,.9);lane(1082,1546,1700,.9);
+   o.push({d:1457,draw(){rail(NEAR,1500,3568,x=>46-14*(x-1500)/2068,x=>76-22*(x-1500)/2068,'#3b3528','#e6d28f')}},
+    cover(2100,[164,650],[184,650],[211,1045],[189,1040]), cover(2500,[0,1042],[185,1039],[300,1079],[298,1186],[0,1186]),
+    cover(2500,[545,1057],[588,1052],[588,964],[626,964],[626,1050],[700,1055],[798,1186],[545,1186]),
+    cover(1990,[530,930],[640,925],[755,941],[812,941],[878,978],[878,998],[560,1000]),
+    cover(2500,[798,1036],[812,1049],[1050,1042],[1172,1043],[1300,1186],[798,1186]), cover(2500,[1086,1040],[1117,932],[1345,950],[1345,1050]),
+    cover(2500,[1512,1000],[1662,999],[1752,1048],[1784,1048],[1784,1186],[1512,1186]));
+   return o},
+  paint(){g.drawImage(bg(),0,0,3568,2372)}},
+ {id:'manga',name:'漫画づくし',note:'題材ごとの十ページ',W:4000,H:2770,sets:'iro',make(){
+   const o=[], step={za:62,sh:76,ku:70,on:78,as:78,se:80,su:104,dn:92}, b=all((t,r)=>r.includes('b'));
+   PAGES.forEach(([t],n)=>{const[x,y]=page(n),l=all(k=>k==t),h=step[t]||88,z=t=='za'||t=='sh'?.72:.62;
+     for(let q=y+PH-22,i=0;q>y+146;q-=h,i++)row(o,x+12+(i%2)*20,x+PW-(q<y+400?86:12+(i%2?0:20)),q,z,.86,t=='su'&&i<3?()=>pick(b):()=>pick(l),4,1)});
+   return o},
+  paint(){paper();g.textAlign='center';g.textBaseline='middle';
+   PAGES.forEach(([,t],n)=>{const[x,y]=page(n);g.strokeStyle='#2a2521';g.lineWidth=5;g.strokeRect(x,y,PW,PH);g.lineWidth=1.6;g.strokeRect(x+8,y+8,PW-16,PH-16);
+     const q=[...t],X=x+PW-44;g.strokeRect(X-25,y+26,50,q.length*38+22);g.fillStyle='#2a2521';g.font='34px "Zen Antique","Yu Mincho",serif';q.forEach((c,i)=>g.fillText(c,X,y+57+i*38))});g.textAlign='left'}}];
+
+function paper(){g.fillStyle='#fffaf0';g.fillRect(0,0,S.W,S.H)}
+// 和紙の繊維を、絵ごと上からかける
+let tex;
+function fibre(){tex??=g.createPattern(img.washi,'repeat');g.globalCompositeOperation='multiply';g.globalAlpha=S.sets=='iro'?1:.5;g.fillStyle=tex;g.fillRect(view.x,view.y,VW()/view.z,VH()/view.z);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+
+/* ---- 北斎を隠す ---- */
+function build(){
+  const o=S.make(); crowd=o.filter(c=>!c.draw); const over=o.filter(c=>c.draw);
+  const hid=c=>{const h=215*c.s;return over.some(v=>v.q&&v.d>c.d&&[.95,.7,.45].some(t=>[-.12,.12].some(u=>g.isPointInPath(v.q,c.x+h*u,c.y-h*t))))};
+  // 端すぎない一人と入れ替わる。大きく描かれた所と小さく描かれた所を、かたよらずに選ぶ
+  g.setTransform(1,0,0,1,0,0);
+  const ok=crowd.filter(c=>c.x>S.W*.05&&c.x<S.W*.95&&c.y-215*c.s>S.H*.04&&c.y<S.H*.995&&!['pe','su'].includes(ITEM[c.i][0])&&c.i!=176&&c.i!=132&&SETS.iro.at[c.i][4]>170&&(S.id!='suzume'||c.y<1450)&&!hid(c));
+  const big=ok.filter(c=>c.s>.55), c0=pick(S.id=='ryogoku'&&Math.random()<.45&&big.length?big:ok);
+  crowd.splice(crowd.indexOf(c0),1); hk=P(HK,c0.x,c0.y,c0.s); crowd.push(hk);
+  const by=(a,b)=>a.d-b.d; crowd.sort(by);
+  // 顔と羽織が人のうしろに隠れきらないように、手前の人をどける
+  const h=box(hk), hx=h.x+h.w*.1, hw=h.w*.72, hh=h.h*.55, i=crowd.indexOf(hk);
+  crowd=crowd.filter((c,j)=>{if(j<=i)return true;const b=box(c);
+    const ox=Math.min(hx+hw,b.x+b.w*.88)-Math.max(hx,b.x+b.w*.12), oy=Math.min(h.y+hh,b.y+b.h)-Math.max(h.y,b.y+b.h*.05);
+    return !(ox>hw*.22&&oy>hh*.2)});
+  crowd=crowd.concat(over).sort(by);
+}
+const box=o=>{const p=A(o),w=p[3]*o.s,h=p[4]*o.s;return{x:o.x-w/2,y:o.y-h,w,h}};
+
+/* ---- 見える範囲 ---- */
+const VW=()=>innerWidth, VH=()=>innerHeight;
+const minZ=()=>Math.max(VW()/S.W,VH()/S.H), maxZ=()=>Math.max(S.id=='ryogoku'?2.6:2,minZ()*1.5);
+function clamp(v=view){v.z=Math.min(maxZ(),Math.max(minZ(),v.z));v.x=Math.min(S.W-VW()/v.z,Math.max(0,v.x));v.y=Math.min(S.H-VH()/v.z,Math.max(0,v.y));return v}
+function zoom(k,cx=VW()/2,cy=VH()/2){if(!S||found)return;const wx=view.x+cx/view.z,wy=view.y+cy/view.z;view.z=Math.min(maxZ(),Math.max(minZ(),view.z*k));view.x=wx-cx/view.z;view.y=wy-cy/view.z;clamp()}
+function size(){const d=Math.min(2,devicePixelRatio||1);cv.width=VW()*d;cv.height=VH()*d;if(S)clamp();dirty=1}
+
+/* ---- 描く ---- */
+let dirty=1, lastBeat=-1, prev=0;
+const N=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return(v-Math.floor(v))*2-1};
+function draw(now){
+  const d=cv.width/VW(), z=view.z*d, beat=calm?0:Math.floor(now/170);
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#f0e7d3';g.fillRect(0,0,cv.width,cv.height);
+  g.setTransform(z,0,0,z,-view.x*z,-view.y*z); g.imageSmoothingQuality='high';
+  S.paint(); if(S.night)fireworks(now,1);
+  const x0=view.x-160,x1=view.x+VW()/view.z+160,y0=view.y,y1=view.y+VH()/view.z+300;
+  const at=SETS[set(S)].at, sh=set(S);
+  for(const o of crowd){
+    if(o.draw){g.setTransform(z,0,0,z,-view.x*z,-view.y*z);o.draw();continue}
+    if(o.x<x0||o.x>x1||o.y<y0||o.y>y1)continue;
+    // 版ずれのような、かすかなぶれ。人ごとに拍をずらす
+    const t=Math.floor((beat+o.r)/2), a=calm?0:N(o.r,t)*.013, th=ITEM[o.i][0], hop=th=='dn'?2.2:1;
+    const c=Math.cos(a),s=Math.sin(a),k=o.s*z,f=o===hk?1:o.f;
+    const X=(o.x+N(o.r+9,t)*1.1*hop*!calm-view.x)*z, Y=(o.y+N(o.r+5,t)*.9*hop*!calm-view.y)*z;
+    g.setTransform(c*k*f,s*k*f,-s*k,c*k,X,Y);
+    const p=at[o.i]; g.drawImage(img[sh+p[0]],p[1],p[2],p[3],p[4],-p[3]/2,-p[4],p[3],p[4]);
+  }
+  g.setTransform(z,0,0,z,-view.x*z,-view.y*z);
+  fibre();
+  if(S.night){g.globalCompositeOperation='multiply';g.fillStyle=mono?`rgba(96,92,88,${.32*(1-glow*.7)})`:`rgba(74,104,176,${.44*(1-glow*.8)})`;g.fillRect(view.x,view.y,VW()/view.z,VH()/view.z);g.globalCompositeOperation='source-over';fireworks(now,2)}
+  if(found){ // まわりを暗くして北斎だけ照らす
+    const b=box(hk),r=b.h*.78,k=Math.min(1,(now-found)/700);
+    g.fillStyle=`rgba(28,22,18,${.7*k})`;g.beginPath();g.rect(view.x-9,view.y-9,VW()/view.z+18,VH()/view.z+18);g.moveTo(hk.x+r+(1-k)*900,hk.y-b.h*.5);g.arc(hk.x,hk.y-b.h*.5,r+(1-k)*900,0,Math.PI*2);g.fill('evenodd');
+    g.lineWidth=5/view.z;g.strokeStyle='#b73a26';g.beginPath();g.arc(hk.x,hk.y-b.h*.5,r+(1-k)*900,0,7);g.stroke();
+  }else if(ring){
+    const q=Math.max(0,1-(now-ring.t)/5000);if(!q)ring=null;else{g.lineWidth=7/view.z;g.setLineDash([22/view.z,12/view.z]);g.strokeStyle=`rgba(183,58,38,${Math.min(1,q*3)})`;g.beginPath();g.arc(ring.x,ring.y,ring.r,0,7);g.stroke();g.setLineDash([])}
+  }
+  if(say&&!found){
+    if(now-say.t>1500)say=null;else{const u=1/view.z;g.font=`700 ${17*u}px "Zen Old Mincho","Yu Mincho",serif`;const w=g.measureText(say.s).width+26*u,h=36*u;
+      const x=Math.min(view.x+VW()*u-w-8*u,Math.max(view.x+8*u,say.x-w/2)),y=Math.max(view.y+8*u,say.y-h-12*u);
+      g.fillStyle='#fffaf0';g.strokeStyle='#1d1a17';g.lineWidth=1.6*u;g.beginPath();g.roundRect(x,y,w,h,3*u);g.fill();g.stroke();
+      g.beginPath();g.moveTo(say.x-7*u,y+h-u);g.lineTo(say.x,y+h+10*u);g.lineTo(say.x+7*u,y+h-u);g.fill();g.fillStyle='#1d1a17';g.textBaseline='middle';g.fillText(say.s,x+13*u,y+h/2+u)}
+  }
+}
+/* 花火：版画の中の花火の形をそのまま借り、一本の筋から咲かせて散らす */
+const dye={};
+const flower=c=>dye[c]??=(()=>{const k=document.createElement('canvas'),i=img.hanabi;k.width=i.width;k.height=i.height;const q=k.getContext('2d');q.drawImage(i,0,0);q.globalCompositeOperation='source-in';q.fillStyle=c;q.fillRect(0,0,k.width,k.height);return k})();
+function fireworks(now,pass){
+  if(pass==1){
+    if(!calm&&!found&&now>(S.nx||0)){S.nx=now+rnd(3000,1500);sparks.push({x:rnd(2850,620),y:rnd(520,300),t:now,f:Math.random()<.5?-1:1,m:rnd(1.25,.8),c:Math.random()*3|0})}
+    sparks=sparks.filter(s=>now-s.t<4100);
+    glow=0;for(const s of sparks){const e=now-s.t-900;if(e>0)glow=Math.max(glow,Math.exp(-e/600))}
+    return}
+  g.lineCap='round';
+  for(const s of sparks){const e=(now-s.t)/900,c=(mono?['#fffaf0','#f4ecdc','#fffdf6']:['#ff8a66','#ffd58a','#ffb59a'])[s.c],yy=1000;
+    const line=(p,q,a)=>{g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=9*s.m;g.beginPath();g.moveTo(s.x-46*s.f*(1-p),s.y+(yy-s.y)*(1-p));g.lineTo(s.x-46*s.f*(1-q),s.y+(yy-s.y)*(1-q));g.stroke();g.globalAlpha=1};
+    if(e<1){const p=1-(1-e)**2;line(Math.max(0,p-.45),p,1);continue}
+    const u=(now-s.t-900)/3200,q=1-(1-Math.min(1,u*2.2))**3,a=u<.45?1:Math.max(0,1-(u-.45)/.55);
+    line(.45,1,Math.max(0,1-u*4));
+    // 花の芯は (460,290)。芯から外へひらく
+    g.save();g.translate(s.x,s.y+70*u*u);g.scale(s.f*s.m,s.m);g.beginPath();g.arc(0,0,24+520*q,0,7);g.clip();g.globalAlpha=a;g.drawImage(flower(c),-460,-290);g.restore();g.globalAlpha=1}
+}
+function loop(now){
+  requestAnimationFrame(loop); if(!S)return;
+  if(fly){const k=Math.min(1,(now-fly.t)/900),e=k*k*(3-2*k);for(const i of['x','y','z'])view[i]=fly.a[i]+(fly.b[i]-fly.a[i])*e;dirty=1;if(k==1)fly=null}
+  const beat=calm?0:Math.floor(now/170);
+  if(!dirty&&beat==lastBeat&&!ring&&!say&&!sparks.length&&!(found&&now-found<900))return;
+  // 花火だけが動く間は、木版のコマ送りくらいの間で描く
+  if(!dirty&&beat==lastBeat&&!ring&&!say&&!found&&now-prev<48)return;
+  lastBeat=beat;dirty=0;prev=now;draw(now);
+}
+
+/* ---- 遊び ---- */
+const best=JSON.parse((()=>{try{return localStorage.getItem('hokusai-best2')}catch{}})()||'{}');
+const sec=t=>t<60?`${t}秒`:`${t/60|0}分${t%60}秒`;
+function play(s){S=s;S.nx=0;found=0;hints=0;ring=say=fly=null;sparks=[];glow=0;build();
+  view={x:0,y:0,z:minZ()};view.x=(S.W-VW()/view.z)/2;view.y=S.sky?(S.H-VH()/view.z)/2:S.H-VH()/view.z;clamp();
+  $('top').hidden=$('win').hidden=true;$('hud').hidden=$('tools').hidden=false;$('name').textContent=s.name;$('hint').textContent='ヒント';start=performance.now();dirty=1}
+function menu(){S=null;$('hud').hidden=$('win').hidden=true;$('top').hidden=false;
+  $('list').innerHTML=STAGES.map((s,i)=>`<button data-i="${i}"><i style="background-image:url(img2/card-${s.id}-${mono?'sumi':'iro'}.jpg)"></i><em><b>${s.name}</b><span>${best[s.id]?'最短 '+sec(best[s.id]):s.note}</span></em></button>`).join('')}
+const WRONG=['人ちがいだよ','ちがう、ちがう','おいらじゃない','北斎さん？ さあねえ','もっとよく見な','あっちで見たよ、たぶん','いま忙しいんだ'];
+const KIND={pe:['……'],su:['どすこい'],ku:['まろではない'],se:['わしではないぞ','修行が足りぬ'],dn:['顔は見せないよ'],za:['いま、くつろいでるんだ']};
+function tap(cx,cy){
+  if(found||!S)return;const x=view.x+cx/view.z,y=view.y+cy/view.z,b=box(hk),m=Math.max(4,12/view.z);
+  if(x>b.x-m&&x<b.x+b.w+m&&y>b.y-m&&y<b.y+b.h+m){win();return}
+  for(let i=crowd.length-1;i>=0;i--){const o=crowd[i];if(o.draw)continue;const q=box(o);if(o!==hk&&x>q.x&&x<q.x+q.w&&y>q.y&&y<q.y+q.h){const k=ITEM[o.i][0];say={s:k=='pe'||KIND[k]&&Math.random()<.5?pick(KIND[k]):pick(WRONG),x:o.x,y:q.y,t:performance.now()};return}}
+}
+function win(){found=performance.now();const t=Math.max(1,Math.round((found-start)/1000));ring=say=null;$('tools').hidden=true;
+  const b=box(hk),z=Math.min(VW()*.55/b.w,VH()*.42/b.h,3.2);
+  fly={t:found,a:{...view},b:{z,x:hk.x-VW()/2/z,y:hk.y-b.h/2-VH()*.36/z}};
+  const rec=!hints&&(!best[S.id]||t<best[S.id]);if(rec){best[S.id]=t;try{localStorage.setItem('hokusai-best2',JSON.stringify(best))}catch{}}
+  $('res').textContent=`${S.name}で${sec(t)}`+(hints?`、ヒント${hints}回`:rec?'。これまでの最短です':'');
+  const n=STAGES[STAGES.indexOf(S)+1];$('next').textContent=n?`次は「${n.name}」`:'場面を選ぶ';
+  const s=S;setTimeout(()=>{if(found&&S===s){$('win').hidden=false;$('next').focus({preventScroll:true})}},1000)}
+$('next').onclick=()=>{const n=STAGES[STAGES.indexOf(S)+1];n?play(n):menu()};
+$('again').onclick=()=>play(S);$('menu').firstElementChild.onclick=menu;
+$('list').onclick=e=>{const b=e.target.closest('button');if(b)play(STAGES[b.dataset.i])};
+// 色つき・墨だけを切り替える。遊んでいる途中でも、人の並びはそのまま
+let want;
+async function iro(m){want=m;try{await need(m)}catch{return iro(mono)}if(want!==m)return;mono=m;document.body.classList.toggle('sumi',m);try{localStorage.setItem('hokusai-iro',m?'sumi':'iro')}catch{}
+  document.querySelectorAll('.iro input').forEach(i=>i.checked=(i.value=='sumi')==m);document.querySelectorAll('img.hk').forEach(i=>i.src=`img2/hokusai-${m?'sumi':'iro'}.webp`);
+  if(!S)menu();dirty=1}
+document.querySelectorAll('.iro input').forEach(i=>i.onchange=()=>iro(i.value=='sumi'));
+$('in').onclick=()=>zoom(1.5);$('out').onclick=()=>zoom(1/1.5);
+$('hint').onclick=()=>{if(found)return;hints++;const r=hints==1?620:hints==2?380:210,a=rnd(6.28),k=rnd(r*.6);
+  ring={x:hk.x+Math.cos(a)*k,y:hk.y-60+Math.sin(a)*k,r,t:performance.now()+900};
+  const z=Math.min(maxZ(),Math.max(minZ(),Math.min(VW(),VH())*.9/(2*r)));fly={t:performance.now(),a:{...view},b:clamp({z,x:ring.x-VW()/2/z,y:ring.y-VH()/2/z})};$('hint').textContent=`ヒント ${hints}`};
+
+const pt=new Map();let moved=0,gap0=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size==1)moved=0;else moved=99;gap0=0;cv.classList.add('drag')};
+cv.onpointermove=e=>{const q=pt.get(e.pointerId);if(!q||!S||found||fly)return;const dx=e.clientX-q[0],dy=e.clientY-q[1];pt.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+  const n=pt.size;view.x-=dx/view.z/n;view.y-=dy/view.z/n;
+  if(n==2){const[a,b]=[...pt.values()],w=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap0)zoom(w/gap0,(a[0]+b[0])/2,(a[1]+b[1])/2);gap0=w}
+  clamp();dirty=1};
+cv.onpointerup=e=>{const one=pt.size==1;pt.delete(e.pointerId);gap0=0;if(!pt.size)cv.classList.remove('drag');if(one&&moved<9)tap(e.clientX,e.clientY)};
+cv.onpointercancel=e=>{pt.delete(e.pointerId);gap0=0};
+cv.addEventListener('wheel',e=>{e.preventDefault();if(!fly){zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX,e.clientY);dirty=1}},{passive:false});
+addEventListener('keydown',e=>{if(!S||found)return;const s=90/view.z,k={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];
+  if(k){view.x+=k[0];view.y+=k[1];clamp();dirty=1;e.preventDefault()}else if(e.key=='+'||e.key==';')zoom(1.3);else if(e.key=='-')zoom(1/1.3);dirty=1});
+addEventListener('resize',size);
+
+// 選ばれた色の絵だけを読む。もう一方は切り替えたときに読む
+const got={};
+const need=m=>got[+m]??=Promise.all([...(m?['tenma-sumi.jpg','ryogoku-sumi.jpg']:['tenma.jpg','ryogoku.jpg']),...Object.entries(SETS).filter(([k])=>k.startsWith('sumi')==m).flatMap(([k,v])=>Array.from({length:v.n},(_,i)=>k+i+'.webp'))].map(async f=>img[f.split('.')[0]]??=await load('img2/'+f))).catch(e=>{delete got[+m];throw e});
+Promise.all([need(!!mono),...['hanabi.webp','washi.jpg'].map(async f=>img[f.split('.')[0]]=await load('img2/'+f)),document.fonts.load('34px "Zen Antique"','町旅女').catch(()=>{})])
+ .then(()=>{$('wait').remove();size();iro(mono);requestAnimationFrame(loop)},()=>$('wait').textContent='絵を読み込めませんでした。ページを読み直してください。');
+}
+</script>
+</body>
+</html>
