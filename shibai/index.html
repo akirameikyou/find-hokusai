@@ -81,7 +81,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.iro input:focus-visi
 
 <div id="hud" hidden>
   <div id="who" class="kami"><img class="hk" alt="杖をついた北斎"><div><b id="name"></b><span>格子の羽織に杖。<br>この人を探す</span></div></div>
-  <div id="menu" class="kami"><button>表紙へ</button><button class="mokuroku" onclick="parent.postMessage('mokuroku','*')">目録へ</button></div>
+  <div id="menu" class="kami"><button>表紙へ</button><button class="mokuroku" onclick="parent==self?location.href='../':parent.postMessage('mokuroku','*')">目録へ</button></div>
   <div id="tools" class="kami"><div class="iro" role="radiogroup" aria-label="色"><label><input type="radio" name="i1" value="iro"><span>色つき</span></label><label><input type="radio" name="i1" value="sumi"><span>墨だけ</span></label></div><button id="hint">ヒント</button><button id="out" aria-label="縮小">－</button><button id="in" aria-label="拡大">＋</button></div>
 </div>
 
@@ -91,7 +91,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.iro input:focus-visi
     <p>顔見世の朝、芝居町は大入り。<br>同じ絵姿は、ふたつとない。<br>その中に、北斎がひとり。</p>
     <button id="go">探す</button>
     <div class="iro" role="radiogroup" aria-label="色"><label><input type="radio" name="i2" value="iro"><span>色つき</span></label><label><input type="radio" name="i2" value="sumi"><span>墨だけ</span></label></div>
-    <button class="mokuroku" onclick="parent.postMessage('mokuroku','*')">目録へ</button>
+    <button class="mokuroku" onclick="parent==self?location.href='../':parent.postMessage('mokuroku','*')">目録へ</button>
     <details id="src"><summary>使った絵</summary><ul>
       <li>人物：葛飾北斎『北斎漫画』四編・九編・十編・十二編（<a href="https://archive.org/details/hokusaimanga04kats">Internet Archive／ブリガムヤング大学図書館</a>）。もとの版の墨・薄墨・薄紅の別にしたがって塗り分けています。</li>
       <li>人物：葛飾北斎『扇屋の正月』五枚続（<a href="https://www.metmuseum.org/art/collection/search/36483">メトロポリタン美術館</a>、パブリックドメイン）。着物の色の一部を変えています。</li>

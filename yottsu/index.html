@@ -101,7 +101,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.iro input:focus-visi
 
 <div id="hud" hidden>
   <div id="who" class="kami"><img class="hk" alt="杖をついた北斎"><div><b id="name"></b><span>格子の羽織に杖。<br>この人を探す</span></div></div>
-  <div id="menu" class="kami"><button>場面を選ぶ</button><button class="mokuroku" onclick="parent.postMessage('mokuroku','*')">目録へ</button></div>
+  <div id="menu" class="kami"><button>場面を選ぶ</button><button class="mokuroku" onclick="parent==self?location.href='../':parent.postMessage('mokuroku','*')">目録へ</button></div>
   <div id="tools" class="kami"><div class="iro" role="radiogroup" aria-label="色"><label><input type="radio" name="i1" value="iro"><span>色つき</span></label><label><input type="radio" name="i1" value="sumi"><span>墨だけ</span></label></div><button id="hint">ヒント</button><button id="out" aria-label="縮小">－</button><button id="in" aria-label="拡大">＋</button></div>
 </div>
 
@@ -112,7 +112,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.iro input:focus-visi
     <img class="hk" alt="杖をついて立つ、格子の羽織の北斎">
     <div class="iro" role="radiogroup" aria-label="色"><label><input type="radio" name="i2" value="iro"><span>色つき</span></label><label><input type="radio" name="i2" value="sumi"><span>墨だけ</span></label></div>
   </div>
-  <button class="mokuroku" onclick="parent.postMessage('mokuroku','*')">目録へ</button><div id="kaku"><div id="list"></div></div>
+  <button class="mokuroku" onclick="parent==self?location.href='../':parent.postMessage('mokuroku','*')">目録へ</button><div id="kaku"><div id="list"></div></div>
   <details id="src"><summary>使った絵</summary>
     <ul>
       <li>人物：葛飾北斎『北斎漫画』初編・二編・三編・八編・十一編（<a href="https://archive.org/details/hokusaimanga03kats">Internet Archive／ブリガムヤング大学図書館</a>）。切り抜いて、大きさをそろえました。「色つき」では着物に色を足し、「墨だけ」では元の色も墨の濃淡に直しています。</li>
